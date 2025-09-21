@@ -1,0 +1,7 @@
+【不知名数学家小P】共享代码说明
+共享部分数据仅为源数据的处理，由于处理后的数据非常大，这里我只提供关键的汇总数据，没有转为长宽表，大家可以b站查看视频自行处理
+2025华为杯数模研赛E题 第一问详细数据处理与时频谱特征构建（附代码与全保姆教程）：https://www.bilibili.com/video/BV15eWwz3EGY/
+
+完整代码助攻请查看以下：
+代码助攻：https://docs.qq.com/doc/DYUhkZkJjaFFvaHRi
+论文助攻：https://docs.qq.com/doc/DYUtXSnJOd1F6ZXhV
