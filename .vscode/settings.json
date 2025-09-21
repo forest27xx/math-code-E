@@ -1,0 +1,11 @@
+{
+  "files.associations": {
+    "*.m": "matlab"
+  },
+  "matlab.matlabpath": "E:\\MATLAB\\R2023b\\bin\\matlab.exe",
+  "matlab.mlintpath": "E:\\MATLAB\\R2023b\\bin\\win64\\mlint.exe",
+  "matlab.linterEncoding": "utf-8",
+  "[matlab]": {
+    "files.encoding": "utf8"
+  }
+}
