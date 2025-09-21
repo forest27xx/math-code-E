@@ -6,6 +6,7 @@ read_mat.py
 import os
 import pprint
 
+
 def is_hdf5(path):
     try:
         import h5py
@@ -49,7 +50,8 @@ def detect_and_load(path):
         try:
             import h5py
         except Exception as e:
-            raise RuntimeError("文件为 v7.3(HDF5) 格式，但未安装 h5py: pip install h5py") from e
+            raise RuntimeError(
+                "文件为 v7.3(HDF5) 格式，但未安装 h5py: pip install h5py") from e
         with h5py.File(path, 'r') as f:
             keys = list(f.keys())
             info = {k: {'dtype': str(f[k].dtype) if hasattr(f[k], 'dtype') else None,
@@ -98,7 +100,8 @@ if __name__ == '__main__':
     p = sys.argv[1]
     try:
         out = detect_and_load(p)
-        pprint.pprint({k: out[k] for k in ('__format__', '__keys__', '__summary__') if k in out}, width=120)
+        pprint.pprint({k: out[k] for k in (
+            '__format__', '__keys__', '__summary__') if k in out}, width=120)
     except Exception as e:
         print('读取失败:', repr(e))
         raise
