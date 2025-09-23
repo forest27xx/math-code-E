@@ -1,7 +1,11 @@
-# MATLAB文件
-*.mat
-*.csv
-# 其他MATLAB文件
-*.asv
-*.m~
+# 忽略数据集文件夹
+数据集/
 
+# 忽略Q1文件夹
+Q2/*.mat
+
+# 只忽略 Q2/ 目录下的 .mat 文件
+Q1_未重采样_matlab/*.mat
+
+# 只忽略 Q3 4/ 目录下的 .mat 文件
+Q3 4/*.mat
