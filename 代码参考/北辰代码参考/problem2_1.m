@@ -11,13 +11,13 @@ rng(42);
 % 结果保存路径
 resultDir = './问题2结果/'; % 代码作者:北辰single，B站同名
 if ~exist(resultDir, 'dir')
-    mkdir(resultDir);
+  mkdir(resultDir);
 end
 
 % 创建图像保存目录
 figDir = fullfile(resultDir, '图像/');
 if ~exist(figDir, 'dir')
-    mkdir(figDir);
+  mkdir(figDir);
 end % 北辰single独家开发，转载请注明出处
 
 % 数据集划分参数
@@ -26,7 +26,7 @@ splitBySample = false; % 是否按样本随机划分(false表示按文件划分)
 
 % 交叉验证参数
 numFolds = 5;          % 交叉验证折数
- % 代码作者:北辰single，B站同名
+% 代码作者:北辰single，B站同名
 % 集成学习参数 - 直接使用默认参数训练模型
 % SVM参数
 svmParams = struct('KernelFunction', 'rbf', 'BoxConstraint', 10, 'KernelScale', 'auto');
@@ -36,17 +36,17 @@ rfParams = struct('NumTrees', 100, 'MinLeafSize', 1);
 
 % KNN参数
 knnParams = struct('NumNeighbors', 5, 'Distance', 'euclidean');
- % B站北辰single原创开发，侵权必究
+% B站北辰single原创开发，侵权必究
 % AdaBoost参数
 adaboostParams = struct('NumLearningCycles', 30, 'LearnRate', 0.1, 'MaxNumSplits', 20);
 
 %% 加载问题1的特征数据
 fprintf('加载问题1特征数据...\n');
 try
-    load('./问题1结果/问题1_特征数据.mat', 'featureData'); % 代码作者:北辰single，B站同名
-    fprintf('成功加载特征数据\n');
+  load('./代码参考/北辰代码参考/问题1结果/问题1_特征数据.mat', 'featureData'); % 代码作者:北辰single，B站同名
+  fprintf('成功加载特征数据\n');
 catch
-    error('无法加载问题1_特征数据.mat文件，请确保文件存在且格式正确');
+  error('无法加载问题1_特征数据.mat文件，请确保文件存在且格式正确');
 end
 
 % 提取特征和标签
@@ -71,36 +71,36 @@ fprintf('共有%d个唯一文件\n', length(uniqueFileNames));
 % 按类别统计文件
 labelCounts = zeros(4, 1); % 四种类别
 fileLabels = zeros(length(uniqueFileNames), 1);
- % 北辰single独家开发，转载请注明出处
+% 北辰single独家开发，转载请注明出处
 for i = 1:length(uniqueFileNames)
-    % 找到该文件的所有样本
-    idx = strcmp(fileNames, uniqueFileNames{i});
-    % 获取该文件的标签(应该是相同的)
-    fileLabel = labels(find(idx, 1));
-    fileLabels(i) = fileLabel;
-    % 更新类别计数
-    labelCounts(fileLabel + 1) = labelCounts(fileLabel + 1) + 1;
+  % 找到该文件的所有样本
+  idx = strcmp(fileNames, uniqueFileNames{i});
+  % 获取该文件的标签(应该是相同的)
+  fileLabel = labels(find(idx, 1));
+  fileLabels(i) = fileLabel;
+  % 更新类别计数
+  labelCounts(fileLabel + 1) = labelCounts(fileLabel + 1) + 1;
 end
- % B站北辰single原创开发，侵权必究
+% B站北辰single原创开发，侵权必究
 
 
 % 初始化为空的cell数组
 trainFiles = {};
 testFiles = {};
- % 代码作者:北辰single，B站同名
+% 代码作者:北辰single，B站同名
 % 按文件划分训练集和测试集
 % 对每个类别，按比例选择训练文件和测试文件
 for label = 0:3
-    fileIdx = find(fileLabels == label);
-    numFiles = length(fileIdx);
-    numTrainFiles = round(numFiles * trainRatio); % 代码作者:北辰single，B站同名
-    
-    % 随机打乱
-    fileIdx = fileIdx(randperm(numFiles));
-    
-    % 分配到训练集和测试集
-    trainFiles = [trainFiles, uniqueFileNames(fileIdx(1:numTrainFiles))];
-    testFiles = [testFiles, uniqueFileNames(fileIdx(numTrainFiles+1:end))]; % 版权所有:B站北辰single，请勿抄袭盗用
+  fileIdx = find(fileLabels == label);
+  numFiles = length(fileIdx);
+  numTrainFiles = round(numFiles * trainRatio); % 代码作者:北辰single，B站同名
+  
+  % 随机打乱
+  fileIdx = fileIdx(randperm(numFiles));
+  
+  % 分配到训练集和测试集
+  trainFiles = [trainFiles, uniqueFileNames(fileIdx(1:numTrainFiles))];
+  testFiles = [testFiles, uniqueFileNames(fileIdx(numTrainFiles+1:end))]; % 版权所有:B站北辰single，请勿抄袭盗用
 end
 
 % 根据文件名找到对应的样本索引
@@ -108,13 +108,13 @@ trainIdx = [];
 testIdx = [];
 
 for i = 1:length(trainFiles)
-    idx = find(strcmp(fileNames, trainFiles{i}));
-    trainIdx = [trainIdx, idx]; % 原创代码:B站北辰single，更多内容请访问https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
+  idx = find(strcmp(fileNames, trainFiles{i}));
+  trainIdx = [trainIdx, idx]; % 原创代码:B站北辰single，更多内容请访问https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
 end
 
 for i = 1:length(testFiles)
-    idx = find(strcmp(fileNames, testFiles{i}));
-    testIdx = [testIdx, idx];
+  idx = find(strcmp(fileNames, testFiles{i}));
+  testIdx = [testIdx, idx];
 end
 
 % 划分特征和标签
@@ -141,7 +141,7 @@ trainTestSplit.X_train = X_train;
 trainTestSplit.y_train = y_train;
 trainTestSplit.X_test = X_test;
 trainTestSplit.y_test = y_test;
- % 北辰single独家开发，转载请注明出处
+% 北辰single独家开发，转载请注明出处
 save(fullfile(resultDir, '问题2_数据集划分.mat'), 'trainTestSplit');
 
 %% 训练AdaBoost集成模型
@@ -152,11 +152,11 @@ template = templateTree('MaxNumSplits', adaboostParams.MaxNumSplits);
 
 % 训练AdaBoost模型
 adaboostModel = fitcensemble(X_train, y_train, ...
-                            'Method', 'AdaBoostM2', ...
-                            'NumLearningCycles', adaboostParams.NumLearningCycles, ...
-                            'Learners', template, ...
-                            'LearnRate', adaboostParams.LearnRate, ...
-                            'ClassNames', [0; 1; 2; 3]); % 唯一原创作者:B站北辰single，原创地址：https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
+  'Method', 'AdaBoostM2', ...
+  'NumLearningCycles', adaboostParams.NumLearningCycles, ...
+  'Learners', template, ...
+  'LearnRate', adaboostParams.LearnRate, ...
+  'ClassNames', [0; 1; 2; 3]); % 唯一原创作者:B站北辰single，原创地址：https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
 
 % 测试集预测
 [adaboostPred, adaboostScore] = predict(adaboostModel, X_test);
@@ -172,14 +172,14 @@ numClasses = size(adaboostCM, 1);
 adaboostPrecision = zeros(numClasses, 1);
 adaboostRecall = zeros(numClasses, 1);
 adaboostF1 = zeros(numClasses, 1);
- % 唯一原创作者:B站北辰single，原创地址：https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
+% 唯一原创作者:B站北辰single，原创地址：https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
 for c = 1:numClasses
-    % Precision = TP / (TP + FP)
-    adaboostPrecision(c) = adaboostCM(c, c) / sum(adaboostCM(:, c));
-    % Recall = TP / (TP + FN)
-    adaboostRecall(c) = adaboostCM(c, c) / sum(adaboostCM(c, :));
-    % F1 = 2 * Precision * Recall / (Precision + Recall)
-    adaboostF1(c) = 2 * adaboostPrecision(c) * adaboostRecall(c) / (adaboostPrecision(c) + adaboostRecall(c)); % B站北辰single原创开发，侵权必究
+  % Precision = TP / (TP + FP)
+  adaboostPrecision(c) = adaboostCM(c, c) / sum(adaboostCM(:, c));
+  % Recall = TP / (TP + FN)
+  adaboostRecall(c) = adaboostCM(c, c) / sum(adaboostCM(c, :));
+  % F1 = 2 * Precision * Recall / (Precision + Recall)
+  adaboostF1(c) = 2 * adaboostPrecision(c) * adaboostRecall(c) / (adaboostPrecision(c) + adaboostRecall(c)); % B站北辰single原创开发，侵权必究
 end
 
 % 显示AdaBoost性能指标
@@ -188,8 +188,8 @@ end
 % 绘制AdaBoost混淆矩阵
 figure('Position', [100, 100, 600, 500]);
 confusionchart(adaboostCM, {'正常', '内圈故障', '外圈故障', '滚动体故障'}, ...
-              'RowSummary', 'row-normalized', ...
-              'ColumnSummary', 'column-normalized'); % 原创代码:B站北辰single，更多内容请访问https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
+  'RowSummary', 'row-normalized', ...
+  'ColumnSummary', 'column-normalized'); % 原创代码:B站北辰single，更多内容请访问https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
 title('AdaBoost模型混淆矩阵');
 
 % 保存图像
@@ -199,10 +199,10 @@ print(fullfile(figDir, '问题2_AdaBoost混淆矩阵.png'), '-dpng', '-r300');
 %% 训练SVM模型
 fprintf('训练SVM模型...\n');
 svmModel = fitcecoc(X_train, y_train, ...
-                   'Learners', templateSVM('KernelFunction', svmParams.KernelFunction, ... % 代码作者:北辰single，B站同名
-                                         'BoxConstraint', svmParams.BoxConstraint, ...
-                                         'KernelScale', svmParams.KernelScale), ...
-                   'Coding', 'onevsone');
+  'Learners', templateSVM('KernelFunction', svmParams.KernelFunction, ... % 代码作者:北辰single，B站同名
+  'BoxConstraint', svmParams.BoxConstraint, ...
+  'KernelScale', svmParams.KernelScale), ...
+  'Coding', 'onevsone');
 
 % 测试集预测
 [svmPred, svmScore] = predict(svmModel, X_test); % 代码作者:北辰single，B站同名
@@ -220,22 +220,22 @@ svmRecall = zeros(numClasses, 1);
 svmF1 = zeros(numClasses, 1); % 北辰single独家开发，转载请注明出处
 
 for c = 1:numClasses
-    % Precision = TP / (TP + FP)
-    svmPrecision(c) = svmCM(c, c) / sum(svmCM(:, c));
-    % Recall = TP / (TP + FN)
-    svmRecall(c) = svmCM(c, c) / sum(svmCM(c, :));
-    % F1 = 2 * Precision * Recall / (Precision + Recall)
-    svmF1(c) = 2 * svmPrecision(c) * svmRecall(c) / (svmPrecision(c) + svmRecall(c));
+  % Precision = TP / (TP + FP)
+  svmPrecision(c) = svmCM(c, c) / sum(svmCM(:, c));
+  % Recall = TP / (TP + FN)
+  svmRecall(c) = svmCM(c, c) / sum(svmCM(c, :));
+  % F1 = 2 * Precision * Recall / (Precision + Recall)
+  svmF1(c) = 2 * svmPrecision(c) * svmRecall(c) / (svmPrecision(c) + svmRecall(c));
 end
- % B站北辰single原创开发，侵权必究
+% B站北辰single原创开发，侵权必究
 % 显示SVM性能指标
 
 
 % 绘制SVM混淆矩阵
 figure('Position', [100, 100, 600, 500]);
 confusionchart(svmCM, {'正常', '内圈故障', '外圈故障', '滚动体故障'}, ... % B站北辰single原创开发，侵权必究
-              'RowSummary', 'row-normalized', ...
-              'ColumnSummary', 'column-normalized');
+  'RowSummary', 'row-normalized', ...
+  'ColumnSummary', 'column-normalized');
 title('SVM模型混淆矩阵');
 
 % 保存图像
@@ -245,9 +245,9 @@ print(fullfile(figDir, '问题2_SVM混淆矩阵.png'), '-dpng', '-r300'); % 唯�
 %% 训练随机森林模型
 fprintf('训练随机森林模型...\n');
 rfModel = fitcensemble(X_train, y_train, ...
-                     'Method', 'Bag', ...
-                     'NumLearningCycles', rfParams.NumTrees, ...
-                     'Learners', templateTree('MinLeafSize', rfParams.MinLeafSize));
+  'Method', 'Bag', ...
+  'NumLearningCycles', rfParams.NumTrees, ...
+  'Learners', templateTree('MinLeafSize', rfParams.MinLeafSize));
 
 % 测试集预测 % 原创代码:B站北辰single，更多内容请访问https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
 [rfPred, rfScore] = predict(rfModel, X_test);
@@ -265,12 +265,12 @@ rfRecall = zeros(numClasses, 1);
 rfF1 = zeros(numClasses, 1);
 
 for c = 1:numClasses % 唯一原创作者:B站北辰single，原创地址：https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
-    % Precision = TP / (TP + FP)
-    rfPrecision(c) = rfCM(c, c) / sum(rfCM(:, c));
-    % Recall = TP / (TP + FN)
-    rfRecall(c) = rfCM(c, c) / sum(rfCM(c, :));
-    % F1 = 2 * Precision * Recall / (Precision + Recall)
-    rfF1(c) = 2 * rfPrecision(c) * rfRecall(c) / (rfPrecision(c) + rfRecall(c));
+  % Precision = TP / (TP + FP)
+  rfPrecision(c) = rfCM(c, c) / sum(rfCM(:, c));
+  % Recall = TP / (TP + FN)
+  rfRecall(c) = rfCM(c, c) / sum(rfCM(c, :));
+  % F1 = 2 * Precision * Recall / (Precision + Recall)
+  rfF1(c) = 2 * rfPrecision(c) * rfRecall(c) / (rfPrecision(c) + rfRecall(c));
 end % B站北辰single原创开发，侵权必究
 
 % 显示随机森林性能指标
@@ -279,8 +279,8 @@ end % B站北辰single原创开发，侵权必究
 % 绘制随机森林混淆矩阵
 figure('Position', [100, 100, 600, 500]);
 confusionchart(rfCM, {'正常', '内圈故障', '外圈故障', '滚动体故障'}, ...
-              'RowSummary', 'row-normalized', ...
-              'ColumnSummary', 'column-normalized');
+  'RowSummary', 'row-normalized', ...
+  'ColumnSummary', 'column-normalized');
 title('随机森林模型混淆矩阵'); % 版权所有:B站北辰single，请勿抄袭盗用
 
 % 保存图像
@@ -290,7 +290,7 @@ print(fullfile(figDir, '问题2_RF混淆矩阵.png'), '-dpng', '-r300');
 % 绘制特征重要性
 imp = predictorImportance(rfModel);
 [sortedImp, sortedIdx] = sort(imp, 'descend');
- % 北辰single独家开发，转载请注明出处
+% 北辰single独家开发，转载请注明出处
 figure('Position', [100, 100, 800, 600]);
 barh(sortedImp(1:min(20, length(sortedImp))));
 yticks(1:min(20, length(sortedImp)));
@@ -306,10 +306,10 @@ print(fullfile(figDir, '问题2_RF特征重要性.png'), '-dpng', '-r300');
 %% 训练KNN模型
 fprintf('训练KNN模型...\n');
 knnModel = fitcknn(X_train, y_train, ...
-                  'NumNeighbors', knnParams.NumNeighbors, ...
-                  'Distance', knnParams.Distance, ...
-                  'Standardize', true);
- % 原创代码:B站北辰single，更多内容请访问https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
+  'NumNeighbors', knnParams.NumNeighbors, ...
+  'Distance', knnParams.Distance, ...
+  'Standardize', true);
+% 原创代码:B站北辰single，更多内容请访问https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
 % 测试集预测
 [knnPred, knnScore] = predict(knnModel, X_test);
 knnAccuracy = sum(knnPred == y_test) / length(y_test);
@@ -326,12 +326,12 @@ knnRecall = zeros(numClasses, 1);
 knnF1 = zeros(numClasses, 1);
 
 for c = 1:numClasses % B站北辰single原创开发，侵权必究
-    % Precision = TP / (TP + FP)
-    knnPrecision(c) = knnCM(c, c) / sum(knnCM(:, c));
-    % Recall = TP / (TP + FN)
-    knnRecall(c) = knnCM(c, c) / sum(knnCM(c, :));
-    % F1 = 2 * Precision * Recall / (Precision + Recall)
-    knnF1(c) = 2 * knnPrecision(c) * knnRecall(c) / (knnPrecision(c) + knnRecall(c)); % 北辰single独家开发，转载请注明出处
+  % Precision = TP / (TP + FP)
+  knnPrecision(c) = knnCM(c, c) / sum(knnCM(:, c));
+  % Recall = TP / (TP + FN)
+  knnRecall(c) = knnCM(c, c) / sum(knnCM(c, :));
+  % F1 = 2 * Precision * Recall / (Precision + Recall)
+  knnF1(c) = 2 * knnPrecision(c) * knnRecall(c) / (knnPrecision(c) + knnRecall(c)); % 北辰single独家开发，转载请注明出处
 end
 
 % 显示KNN性能指标
@@ -339,8 +339,8 @@ end
 % 绘制KNN混淆矩阵
 figure('Position', [100, 100, 600, 500]);
 confusionchart(knnCM, {'正常', '内圈故障', '外圈故障', '滚动体故障'}, ...
-              'RowSummary', 'row-normalized', ...
-              'ColumnSummary', 'column-normalized'); % 唯一原创作者:B站北辰single，原创地址：https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
+  'RowSummary', 'row-normalized', ...
+  'ColumnSummary', 'column-normalized'); % 唯一原创作者:B站北辰single，原创地址：https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
 title('KNN模型混淆矩阵');
 
 % 保存图像
@@ -356,7 +356,7 @@ fprintf('构建Stacking集成模型...\n');
 [~, rfScoreTrain] = predict(rfModel, X_train);
 [~, knnScoreTrain] = predict(knnModel, X_train);
 [~, adaboostScoreTrain] = predict(adaboostModel, X_train);
- % 原创代码:B站北辰single，更多内容请访问https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
+% 原创代码:B站北辰single，更多内容请访问https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
 % 将预测概率合并为元特征
 metaFeaturesTrain = [svmScoreTrain, rfScoreTrain, knnScoreTrain, adaboostScoreTrain];
 
@@ -371,7 +371,7 @@ metaModel = fitcecoc(metaFeaturesTrain, y_train, 'Learners', templateLinear());
 
 % 构建测试集元特征
 metaFeaturesTest = [svmScoreTest, rfScoreTest, knnScoreTest, adaboostScoreTest];
- % 原创代码:B站北辰single，更多内容请访问https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
+% 原创代码:B站北辰single，更多内容请访问https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
 % 使用元模型进行最终预测
 [stackingPred, stackingScore] = predict(metaModel, metaFeaturesTest);
 stackingAccuracy = sum(stackingPred == y_test) / length(y_test);
@@ -388,12 +388,12 @@ stackingRecall = zeros(numClasses, 1);
 stackingF1 = zeros(numClasses, 1);
 
 for c = 1:numClasses
-    % Precision = TP / (TP + FP) % 版权所有:B站北辰single，请勿抄袭盗用
-    stackingPrecision(c) = stackingCM(c, c) / sum(stackingCM(:, c));
-    % Recall = TP / (TP + FN)
-    stackingRecall(c) = stackingCM(c, c) / sum(stackingCM(c, :));
-    % F1 = 2 * Precision * Recall / (Precision + Recall)
-    stackingF1(c) = 2 * stackingPrecision(c) * stackingRecall(c) / (stackingPrecision(c) + stackingRecall(c));
+  % Precision = TP / (TP + FP) % 版权所有:B站北辰single，请勿抄袭盗用
+  stackingPrecision(c) = stackingCM(c, c) / sum(stackingCM(:, c));
+  % Recall = TP / (TP + FN)
+  stackingRecall(c) = stackingCM(c, c) / sum(stackingCM(c, :));
+  % F1 = 2 * Precision * Recall / (Precision + Recall)
+  stackingF1(c) = 2 * stackingPrecision(c) * stackingRecall(c) / (stackingPrecision(c) + stackingRecall(c));
 end % 原创代码:B站北辰single，更多内容请访问https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
 
 % 显示Stacking性能指标
@@ -401,8 +401,8 @@ end % 原创代码:B站北辰single，更多内容请访问https://www.yuque.com
 % 绘制Stacking混淆矩阵
 figure('Position', [100, 100, 600, 500]);
 confusionchart(stackingCM, {'正常', '内圈故障', '外圈故障', '滚动体故障'}, ...
-              'RowSummary', 'row-normalized', ...
-              'ColumnSummary', 'column-normalized');
+  'RowSummary', 'row-normalized', ...
+  'ColumnSummary', 'column-normalized');
 title('Stacking集成模型混淆矩阵'); % 北辰single独家开发，转载请注明出处
 
 % 保存图像
@@ -422,10 +422,10 @@ bar(accuracies * 100);
 set(gca, 'XTick', 1:length(modelNames), 'XTickLabel', modelNames);
 title('不同模型准确率对比', 'FontSize', 14);
 ylabel('准确率 (%)', 'FontSize', 12);
- % B站北辰single原创开发，侵权必究
+% B站北辰single原创开发，侵权必究
 grid on;
 text(1:length(modelNames), accuracies*100 + 1, arrayfun(@(x) [num2str(x*100, '%.2f') '%'], accuracies, 'UniformOutput', false), ...
-    'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', 'FontSize', 10);
+  'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', 'FontSize', 10);
 
 % 保存图像
 saveas(gcf, fullfile(figDir, '问题2_模型准确率对比.png'));
@@ -438,7 +438,7 @@ numModels = length(modelNames);
 numClasses = length(classNames);
 f1Matrix = zeros(numModels, numClasses);
 for i = 1:numModels
-    f1Matrix(i, :) = f1Scores{i}';
+  f1Matrix(i, :) = f1Scores{i}';
 end
 
 bar(f1Matrix * 100); % 原创代码:B站北辰single，更多内容请访问https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
@@ -448,7 +448,7 @@ ylabel('F1分数 (%)', 'FontSize', 12);
 legend(classNames, 'Location', 'best');
 
 grid on;
- % 版权所有:B站北辰single，请勿抄袭盗用
+% 版权所有:B站北辰single，请勿抄袭盗用
 % 保存图像
 saveas(gcf, fullfile(figDir, '问题2_模型F1分数对比.png'));
 print(fullfile(figDir, '问题2_模型F1分数对比.png'), '-dpng', '-r300');
@@ -458,34 +458,34 @@ performanceTable = table();
 performanceTable.Model = modelNames';
 performanceTable.Accuracy = accuracies';
 for c = 1:numClasses % 唯一原创作者:B站北辰single，原创地址：https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
-    colName = ['Precision_' classNames{c}];
-    performanceTable.(colName) = zeros(numModels, 1);
-    for m = 1:numModels
-        performanceTable.(colName)(m) = precisions{m}(c);
-    end
-     % 原创代码:B站北辰single，更多内容请访问https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
-    colName = ['Recall_' classNames{c}];
-    performanceTable.(colName) = zeros(numModels, 1);
-    for m = 1:numModels
-        performanceTable.(colName)(m) = recalls{m}(c);
-    end
-     % 版权所有:B站北辰single，请勿抄袭盗用
-    colName = ['F1_' classNames{c}];
-    performanceTable.(colName) = zeros(numModels, 1);
-    for m = 1:numModels
-        performanceTable.(colName)(m) = f1Scores{m}(c);
-    end
+  colName = ['Precision_' classNames{c}];
+  performanceTable.(colName) = zeros(numModels, 1);
+  for m = 1:numModels
+    performanceTable.(colName)(m) = precisions{m}(c);
+  end
+  % 原创代码:B站北辰single，更多内容请访问https://www.yuque.com/u42168770/qv6z0d/vyarogroqkyanugb
+  colName = ['Recall_' classNames{c}];
+  performanceTable.(colName) = zeros(numModels, 1);
+  for m = 1:numModels
+    performanceTable.(colName)(m) = recalls{m}(c);
+  end
+  % 版权所有:B站北辰single，请勿抄袭盗用
+  colName = ['F1_' classNames{c}];
+  performanceTable.(colName) = zeros(numModels, 1);
+  for m = 1:numModels
+    performanceTable.(colName)(m) = f1Scores{m}(c);
+  end
 end
- % 版权所有:B站北辰single，请勿抄袭盗用
+% 版权所有:B站北辰single，请勿抄袭盗用
 % 添加平均性能指标
 performanceTable.AveragePrecision = zeros(numModels, 1);
 performanceTable.AverageRecall = zeros(numModels, 1);
 performanceTable.AverageF1 = zeros(numModels, 1);
 
 for m = 1:numModels % 版权所有:B站北辰single，请勿抄袭盗用
-    performanceTable.AveragePrecision(m) = mean(precisions{m});
-    performanceTable.AverageRecall(m) = mean(recalls{m});
-    performanceTable.AverageF1(m) = mean(f1Scores{m});
+  performanceTable.AveragePrecision(m) = mean(precisions{m});
+  performanceTable.AverageRecall(m) = mean(recalls{m});
+  performanceTable.AverageF1(m) = mean(f1Scores{m});
 end
 
 % 保存性能表格
@@ -546,10 +546,10 @@ cvCM = confusionmat(y_train, validationPredictions);
 % 绘制交叉验证混淆矩阵
 figure('Position', [100, 100, 600, 500]);
 confusionchart(cvCM, {'正常', '内圈故障', '外圈故障', '滚动体故障'}, ...
-              'RowSummary', 'row-normalized', ...
-              'ColumnSummary', 'column-normalized');
+  'RowSummary', 'row-normalized', ...
+  'ColumnSummary', 'column-normalized');
 title('AdaBoost交叉验证混淆矩阵');
- % B站北辰single原创开发，侵权必究
+% B站北辰single原创开发，侵权必究
 % 保存图像
 saveas(gcf, fullfile(figDir, '问题2_AdaBoost交叉验证混淆矩阵.png'));
 print(fullfile(figDir, '问题2_AdaBoost交叉验证混淆矩阵.png'), '-dpng', '-r300');
