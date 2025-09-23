@@ -31,11 +31,14 @@ plt.rcParams['font.sans-serif'] = ['SimHei']
 plt.rcParams['axes.unicode_minus'] = False
 
 
-
 class EnhancedBearingDiagnosisModel:
     def __init__(self, features_path=None):
         """初始化增强诊断模型"""
-        self.features_path = features_path or 'results/bearing_features.csv'
+        if features_path is None:
+            # 默认路径，使用完整路径
+            self.features_path = r'E:\Forest\Desktop\数学建模E题\Q1_VMD分析方法\results_vmd_kpca\bearing_features.csv'
+        else:
+            self.features_path = features_path
         self.features_df = None
         self.X_train = None
         self.X_test = None
@@ -57,7 +60,8 @@ class EnhancedBearingDiagnosisModel:
     def load_features(self):
         """加载特征数据"""
         try:
-            self.features_df = pd.read_csv(self.features_path, encoding='utf-8-sig')
+            self.features_df = pd.read_csv(
+                self.features_path, encoding='utf-8-sig')
             print(f"成功加载特征数据，共 {len(self.features_df)} 个样本")
             print(f"标签分布:\n{self.features_df['label'].value_counts()}")
             return True
@@ -72,8 +76,10 @@ class EnhancedBearingDiagnosisModel:
             return False
 
         # 选择特征列
-        exclude_cols = ['label', 'filename', 'rpm', 'sampling_rate', 'bearing_type', 'signal_length']
-        feature_cols = [col for col in self.features_df.columns if col not in exclude_cols]
+        exclude_cols = ['label', 'filename', 'rpm',
+                        'sampling_rate', 'bearing_type', 'signal_length']
+        feature_cols = [
+            col for col in self.features_df.columns if col not in exclude_cols]
 
         X = self.features_df[feature_cols].copy()
         y = self.features_df['label'].copy()
@@ -116,27 +122,32 @@ class EnhancedBearingDiagnosisModel:
             selector = SelectKBest(score_func=f_classif, k=n_features)
             X_train_selected = selector.fit_transform(X_train, y_train)
             X_test_selected = selector.transform(X_test)
-            self.selected_features = [feature_cols[i] for i in selector.get_support(indices=True)]
+            self.selected_features = [feature_cols[i]
+                                      for i in selector.get_support(indices=True)]
 
         elif method == 'mutual_info':
-            selector = SelectKBest(score_func=mutual_info_classif, k=n_features)
+            selector = SelectKBest(
+                score_func=mutual_info_classif, k=n_features)
             X_train_selected = selector.fit_transform(X_train, y_train)
             X_test_selected = selector.transform(X_test)
-            self.selected_features = [feature_cols[i] for i in selector.get_support(indices=True)]
+            self.selected_features = [feature_cols[i]
+                                      for i in selector.get_support(indices=True)]
 
         elif method == 'rfe':
             rf = RandomForestClassifier(n_estimators=100, random_state=42)
             selector = RFE(estimator=rf, n_features_to_select=n_features)
             X_train_selected = selector.fit_transform(X_train, y_train)
             X_test_selected = selector.transform(X_test)
-            self.selected_features = [feature_cols[i] for i in selector.get_support(indices=True)]
+            self.selected_features = [feature_cols[i]
+                                      for i in selector.get_support(indices=True)]
 
         elif method == 'pca':
             pca = PCA(n_components=n_features)
             X_train_selected = pca.fit_transform(X_train)
             X_test_selected = pca.transform(X_test)
             self.pca = pca
-            self.selected_features = [f'PC_{i + 1}' for i in range(pca.n_components_)]
+            self.selected_features = [
+                f'PC_{i + 1}' for i in range(pca.n_components_)]
 
         else:
             X_train_selected = X_train
@@ -233,25 +244,29 @@ class EnhancedBearingDiagnosisModel:
 
                 # 预测
                 y_pred = model.predict(self.X_test_selected)
-                y_pred_proba = model.predict_proba(self.X_test_selected) if hasattr(model, 'predict_proba') else None
+                y_pred_proba = model.predict_proba(self.X_test_selected) if hasattr(
+                    model, 'predict_proba') else None
 
                 # 计算评估指标
                 accuracy = accuracy_score(self.y_test, y_pred)
-                precision = precision_score(self.y_test, y_pred, average='weighted')
+                precision = precision_score(
+                    self.y_test, y_pred, average='weighted')
                 recall = recall_score(self.y_test, y_pred, average='weighted')
                 f1 = f1_score(self.y_test, y_pred, average='weighted')
 
                 # 计算AUC（多分类）
                 if y_pred_proba is not None:
                     try:
-                        auc = roc_auc_score(self.y_test, y_pred_proba, multi_class='ovr', average='weighted')
+                        auc = roc_auc_score(
+                            self.y_test, y_pred_proba, multi_class='ovr', average='weighted')
                     except:
                         auc = 0.0
                 else:
                     auc = 0.0
 
                 # 交叉验证
-                cv_scores = cross_val_score(model, self.X_train_selected, self.y_train, cv=cv, scoring='f1_weighted')
+                cv_scores = cross_val_score(
+                    model, self.X_train_selected, self.y_train, cv=cv, scoring='f1_weighted')
 
                 # 保存结果
                 self.model_scores[name] = {
@@ -280,7 +295,8 @@ class EnhancedBearingDiagnosisModel:
             return None
 
         # 基于F1分数选择最佳模型
-        best_model_name = max(self.model_scores.keys(), key=lambda x: self.model_scores[x]['f1_score'])
+        best_model_name = max(self.model_scores.keys(),
+                              key=lambda x: self.model_scores[x]['f1_score'])
         self.best_model = self.model_scores[best_model_name]['model']
 
         print(f"\n最佳模型: {best_model_name}")
@@ -300,7 +316,8 @@ class EnhancedBearingDiagnosisModel:
         model_names = list(self.model_scores.keys())
 
         # 1. 准确率对比
-        accuracies = [self.model_scores[name]['accuracy'] for name in model_names]
+        accuracies = [self.model_scores[name]['accuracy']
+                      for name in model_names]
         bars = axes[0, 0].bar(model_names, accuracies, alpha=0.7)
         axes[0, 0].set_title('模型准确率对比')
         axes[0, 0].set_ylabel('准确率')
@@ -313,8 +330,10 @@ class EnhancedBearingDiagnosisModel:
                             f'{acc:.3f}', ha='center', va='bottom')
 
         # 2. F1分数对比
-        f1_scores = [self.model_scores[name]['f1_score'] for name in model_names]
-        bars = axes[0, 1].bar(model_names, f1_scores, alpha=0.7, color='orange')
+        f1_scores = [self.model_scores[name]['f1_score']
+                     for name in model_names]
+        bars = axes[0, 1].bar(model_names, f1_scores,
+                              alpha=0.7, color='orange')
         axes[0, 1].set_title('模型F1分数对比')
         axes[0, 1].set_ylabel('F1分数')
         axes[0, 1].tick_params(axis='x', rotation=45)
@@ -337,7 +356,8 @@ class EnhancedBearingDiagnosisModel:
         axes[0, 2].grid(True, alpha=0.3)
 
         # 4. 精确率vs召回率
-        precisions = [self.model_scores[name]['precision'] for name in model_names]
+        precisions = [self.model_scores[name]['precision']
+                      for name in model_names]
         recalls = [self.model_scores[name]['recall'] for name in model_names]
 
         scatter = axes[1, 0].scatter(recalls, precisions, s=100, alpha=0.7)
@@ -367,9 +387,11 @@ class EnhancedBearingDiagnosisModel:
         best_model_name = self.select_best_model()
         if best_model_name:
             metrics = ['accuracy', 'precision', 'recall', 'f1_score', 'auc']
-            values = [self.model_scores[best_model_name][metric] for metric in metrics]
+            values = [self.model_scores[best_model_name][metric]
+                      for metric in metrics]
 
-            angles = np.linspace(0, 2 * np.pi, len(metrics), endpoint=False).tolist()
+            angles = np.linspace(0, 2 * np.pi, len(metrics),
+                                 endpoint=False).tolist()
             values += values[:1]
             angles += angles[:1]
 
@@ -382,7 +404,8 @@ class EnhancedBearingDiagnosisModel:
             axes[1, 2].grid(True)
 
         plt.tight_layout()
-        plt.savefig(f'{self.results_dir}/model_comparison.png', dpi=300, bbox_inches='tight')
+        plt.savefig(f'{self.results_dir}/model_comparison.png',
+                    dpi=300, bbox_inches='tight')
         plt.show()
 
     def plot_confusion_matrices(self):
@@ -407,7 +430,8 @@ class EnhancedBearingDiagnosisModel:
             sns.heatmap(cm, annot=True, fmt='d', cmap='Blues',
                         xticklabels=class_names, yticklabels=class_names,
                         ax=axes[row, col])
-            axes[row, col].set_title(f'{model_name}\nF1: {scores["f1_score"]:.3f}')
+            axes[row, col].set_title(
+                f'{model_name}\nF1: {scores["f1_score"]:.3f}')
             axes[row, col].set_xlabel('预测标签')
             axes[row, col].set_ylabel('真实标签')
 
@@ -417,7 +441,8 @@ class EnhancedBearingDiagnosisModel:
             axes[row, col].axis('off')
 
         plt.tight_layout()
-        plt.savefig(f'{self.results_dir}/confusion_matrices.png', dpi=300, bbox_inches='tight')
+        plt.savefig(f'{self.results_dir}/confusion_matrices.png',
+                    dpi=300, bbox_inches='tight')
         plt.show()
 
     def plot_feature_importance_analysis(self):
@@ -435,7 +460,8 @@ class EnhancedBearingDiagnosisModel:
 
             axes[0, 0].barh(range(len(indices)), importances[indices])
             axes[0, 0].set_yticks(range(len(indices)))
-            axes[0, 0].set_yticklabels([self.selected_features[i] for i in indices], fontsize=8)
+            axes[0, 0].set_yticklabels(
+                [self.selected_features[i] for i in indices], fontsize=8)
             axes[0, 0].set_xlabel('重要性')
             axes[0, 0].set_title('基于模型的特征重要性')
             axes[0, 0].invert_yaxis()
@@ -449,9 +475,11 @@ class EnhancedBearingDiagnosisModel:
 
             indices = np.argsort(perm_importance.importances_mean)[::-1][:20]
 
-            axes[0, 1].barh(range(len(indices)), perm_importance.importances_mean[indices])
+            axes[0, 1].barh(range(len(indices)),
+                            perm_importance.importances_mean[indices])
             axes[0, 1].set_yticks(range(len(indices)))
-            axes[0, 1].set_yticklabels([self.selected_features[i] for i in indices], fontsize=8)
+            axes[0, 1].set_yticklabels(
+                [self.selected_features[i] for i in indices], fontsize=8)
             axes[0, 1].set_xlabel('排列重要性')
             axes[0, 1].set_title('排列重要性分析')
             axes[0, 1].invert_yaxis()
@@ -477,9 +505,12 @@ class EnhancedBearingDiagnosisModel:
             sorted_importances = np.sort(importances)[::-1]
             cumulative_importances = np.cumsum(sorted_importances)
 
-            axes[1, 1].plot(range(1, len(cumulative_importances) + 1), cumulative_importances, 'o-')
-            axes[1, 1].axhline(y=0.8, color='red', linestyle='--', label='80%阈值')
-            axes[1, 1].axhline(y=0.9, color='orange', linestyle='--', label='90%阈值')
+            axes[1, 1].plot(
+                range(1, len(cumulative_importances) + 1), cumulative_importances, 'o-')
+            axes[1, 1].axhline(y=0.8, color='red',
+                               linestyle='--', label='80%阈值')
+            axes[1, 1].axhline(y=0.9, color='orange',
+                               linestyle='--', label='90%阈值')
             axes[1, 1].set_xlabel('特征数量')
             axes[1, 1].set_ylabel('累积重要性')
             axes[1, 1].set_title('累积特征重要性')
@@ -487,7 +518,8 @@ class EnhancedBearingDiagnosisModel:
             axes[1, 1].grid(True, alpha=0.3)
 
         plt.tight_layout()
-        plt.savefig(f'{self.results_dir}/feature_importance_analysis.png', dpi=300, bbox_inches='tight')
+        plt.savefig(f'{self.results_dir}/feature_importance_analysis.png',
+                    dpi=300, bbox_inches='tight')
         plt.show()
 
     def plot_roc_curves(self):
@@ -512,7 +544,8 @@ class EnhancedBearingDiagnosisModel:
                     fpr, tpr, _ = roc_curve(y_binary, y_prob)
                     auc_score = roc_auc_score(y_binary, y_prob)
 
-                    ax.plot(fpr, tpr, label=f'{model_name} (AUC={auc_score:.3f})', alpha=0.8)
+                    ax.plot(
+                        fpr, tpr, label=f'{model_name} (AUC={auc_score:.3f})', alpha=0.8)
 
             ax.plot([0, 1], [0, 1], 'k--', alpha=0.5)
             ax.set_xlabel('假正率')
@@ -522,7 +555,8 @@ class EnhancedBearingDiagnosisModel:
             ax.grid(True, alpha=0.3)
 
         plt.tight_layout()
-        plt.savefig(f'{self.results_dir}/roc_curves.png', dpi=300, bbox_inches='tight')
+        plt.savefig(f'{self.results_dir}/roc_curves.png',
+                    dpi=300, bbox_inches='tight')
         plt.show()
 
     def plot_learning_curves(self):
@@ -554,11 +588,13 @@ class EnhancedBearingDiagnosisModel:
                 val_mean = np.mean(val_scores, axis=1)
                 val_std = np.std(val_scores, axis=1)
 
-                axes[i].plot(train_sizes_abs, train_mean, 'o-', color='blue', label='训练分数')
+                axes[i].plot(train_sizes_abs, train_mean,
+                             'o-', color='blue', label='训练分数')
                 axes[i].fill_between(train_sizes_abs, train_mean - train_std,
                                      train_mean + train_std, alpha=0.2, color='blue')
 
-                axes[i].plot(train_sizes_abs, val_mean, 'o-', color='red', label='验证分数')
+                axes[i].plot(train_sizes_abs, val_mean,
+                             'o-', color='red', label='验证分数')
                 axes[i].fill_between(train_sizes_abs, val_mean - val_std,
                                      val_mean + val_std, alpha=0.2, color='red')
 
@@ -574,7 +610,8 @@ class EnhancedBearingDiagnosisModel:
                 axes[i].set_title(f'{name} 学习曲线')
 
         plt.tight_layout()
-        plt.savefig(f'{self.results_dir}/learning_curves.png', dpi=300, bbox_inches='tight')
+        plt.savefig(f'{self.results_dir}/learning_curves.png',
+                    dpi=300, bbox_inches='tight')
         plt.show()
 
     def plot_prediction_analysis(self):
@@ -582,7 +619,8 @@ class EnhancedBearingDiagnosisModel:
         if self.best_model is None:
             self.select_best_model()
 
-        best_model_name = max(self.model_scores.keys(), key=lambda x: self.model_scores[x]['f1_score'])
+        best_model_name = max(self.model_scores.keys(),
+                              key=lambda x: self.model_scores[x]['f1_score'])
         best_predictions = self.model_scores[best_model_name]['predictions']
         best_probabilities = self.model_scores[best_model_name]['probabilities']
 
@@ -594,7 +632,8 @@ class EnhancedBearingDiagnosisModel:
         # 1. 预测置信度分布
         if best_probabilities is not None:
             max_probabilities = np.max(best_probabilities, axis=1)
-            axes[0, 0].hist(max_probabilities, bins=20, alpha=0.7, edgecolor='black')
+            axes[0, 0].hist(max_probabilities, bins=20,
+                            alpha=0.7, edgecolor='black')
             axes[0, 0].axvline(np.mean(max_probabilities), color='red', linestyle='--',
                                label=f'均值: {np.mean(max_probabilities):.3f}')
             axes[0, 0].set_xlabel('最大预测概率')
@@ -608,7 +647,8 @@ class EnhancedBearingDiagnosisModel:
         for i, class_name in enumerate(class_names):
             class_mask = self.y_test == i
             if np.any(class_mask):
-                class_acc = accuracy_score(self.y_test[class_mask], best_predictions[class_mask])
+                class_acc = accuracy_score(
+                    self.y_test[class_mask], best_predictions[class_mask])
                 class_accuracies.append(class_acc)
             else:
                 class_accuracies.append(0)
@@ -625,11 +665,15 @@ class EnhancedBearingDiagnosisModel:
         # 3. 错误分类分析
         misclassified_mask = self.y_test != best_predictions
         if np.any(misclassified_mask) and best_probabilities is not None:
-            misclassified_probs = np.max(best_probabilities[misclassified_mask], axis=1)
-            correct_probs = np.max(best_probabilities[~misclassified_mask], axis=1)
+            misclassified_probs = np.max(
+                best_probabilities[misclassified_mask], axis=1)
+            correct_probs = np.max(
+                best_probabilities[~misclassified_mask], axis=1)
 
-            axes[1, 0].hist(correct_probs, bins=15, alpha=0.7, label='正确分类', color='green')
-            axes[1, 0].hist(misclassified_probs, bins=15, alpha=0.7, label='错误分类', color='red')
+            axes[1, 0].hist(correct_probs, bins=15, alpha=0.7,
+                            label='正确分类', color='green')
+            axes[1, 0].hist(misclassified_probs, bins=15,
+                            alpha=0.7, label='错误分类', color='red')
             axes[1, 0].set_xlabel('预测置信度')
             axes[1, 0].set_ylabel('频次')
             axes[1, 0].set_title('正确vs错误分类的置信度对比')
@@ -640,7 +684,8 @@ class EnhancedBearingDiagnosisModel:
         if best_probabilities is not None:
             for i, class_name in enumerate(class_names):
                 class_probs = best_probabilities[:, i]
-                axes[1, 1].hist(class_probs, bins=15, alpha=0.6, label=class_name)
+                axes[1, 1].hist(class_probs, bins=15,
+                                alpha=0.6, label=class_name)
 
             axes[1, 1].set_xlabel('预测概率')
             axes[1, 1].set_ylabel('频次')
@@ -649,7 +694,8 @@ class EnhancedBearingDiagnosisModel:
             axes[1, 1].grid(True, alpha=0.3)
 
         plt.tight_layout()
-        plt.savefig(f'{self.results_dir}/prediction_analysis.png', dpi=300, bbox_inches='tight')
+        plt.savefig(f'{self.results_dir}/prediction_analysis.png',
+                    dpi=300, bbox_inches='tight')
         plt.show()
 
     def generate_classification_report(self):
@@ -657,7 +703,8 @@ class EnhancedBearingDiagnosisModel:
         if self.best_model is None:
             best_model_name = self.select_best_model()
         else:
-            best_model_name = max(self.model_scores.keys(), key=lambda x: self.model_scores[x]['f1_score'])
+            best_model_name = max(self.model_scores.keys(
+            ), key=lambda x: self.model_scores[x]['f1_score'])
 
         best_predictions = self.model_scores[best_model_name]['predictions']
 
@@ -670,10 +717,12 @@ class EnhancedBearingDiagnosisModel:
 
         # 转换为DataFrame并保存
         report_df = pd.DataFrame(report).transpose()
-        report_df.to_csv(f'{self.results_dir}/classification_report.csv', index=True)
+        report_df.to_csv(
+            f'{self.results_dir}/classification_report.csv', index=True)
 
         print("\n分类报告:")
-        print(classification_report(self.y_test, best_predictions, target_names=class_names))
+        print(classification_report(self.y_test,
+              best_predictions, target_names=class_names))
 
         # 各类别详细分析
         print("\n=== 各类别详细分析 ===")
@@ -757,7 +806,7 @@ class EnhancedBearingDiagnosisModel:
 
 
 def main():
-    # 创建诊断模型
+    # 创建诊断模型，使用默认路径
     diagnosis_model = EnhancedBearingDiagnosisModel()
 
     # 运行完整分析

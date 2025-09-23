@@ -26,7 +26,7 @@ plt.rcParams['axes.unicode_minus'] = False
 
 
 class BearingDiagnosisModel:
-    def __init__(self, features_path='bearing_features.csv'):
+    def __init__(self, features_path=r'E:\Forest\Desktop\数学建模E题\Q1_VMD分析方法\results_vmd_kpca\bearing_features.csv'):
         """初始化诊断模型"""
         self.features_df = None
         self.X_train = None
@@ -43,9 +43,21 @@ class BearingDiagnosisModel:
     def load_features(self):
         """加载特征数据"""
         try:
-            self.features_df = pd.read_csv(self.features_path, encoding='utf-8-sig')
+            self.features_df = pd.read_csv(
+                self.features_path, encoding='utf-8-sig')
             print(f"成功加载特征数据，共 {len(self.features_df)} 个样本")
+            print(f"数据形状: {self.features_df.shape}")
+            print(f"列名: {list(self.features_df.columns)}")
             print(f"标签分布:\n{self.features_df['label'].value_counts()}")
+
+            # 检查数据类型
+            print(f"\n数据类型信息:")
+            print(self.features_df.dtypes.value_counts())
+
+            # 检查非数值列
+            non_numeric_cols = self.features_df.select_dtypes(exclude=[np.number]).columns.tolist()
+            print(f"\n非数值列: {non_numeric_cols}")
+
             return True
         except Exception as e:
             print(f"加载特征数据失败: {e}")
@@ -57,19 +69,47 @@ class BearingDiagnosisModel:
             print("请先加载特征数据！")
             return False
 
-        # 选择特征列（排除非特征列）
-        exclude_cols = ['label', 'filename', 'rpm', 'sampling_rate']
-        feature_cols = [col for col in self.features_df.columns if col not in exclude_cols]
+        # 首先识别所有非数值列
+        non_numeric_cols = self.features_df.select_dtypes(exclude=[np.number]).columns.tolist()
+        print(f"识别的非数值列: {non_numeric_cols}")
+
+        # 排除所有非数值列和标签列
+        exclude_cols = non_numeric_cols + ['label']
+        feature_cols = [
+            col for col in self.features_df.columns if col not in exclude_cols]
+
+        print(f"选择的特征列数量: {len(feature_cols)}")
+        print(f"前10个特征列: {feature_cols[:10]}")
 
         X = self.features_df[feature_cols].copy()
         y = self.features_df['label'].copy()
 
+        # 再次确保X中只有数值列（双重保险）
+        X = X.select_dtypes(include=[np.number])
+
+        print(f"最终特征矩阵形状: {X.shape}")
+
+        # 检查是否还有非数值数据
+        for col in X.columns:
+            if not pd.api.types.is_numeric_dtype(X[col]):
+                print(f"警告: 列 '{col}' 仍然包含非数值数据，类型: {X[col].dtype}")
+                print(f"样本数据: {X[col].head()}")
+                # 尝试转换为数值
+                X[col] = pd.to_numeric(X[col], errors='coerce')
+
         # 处理缺失值
+        print("处理缺失值...")
         X = X.fillna(X.mean())
 
         # 移除无穷大值
+        print("处理无穷大值...")
         X = X.replace([np.inf, -np.inf], np.nan)
         X = X.fillna(X.mean())
+
+        # 最终检查
+        print(f"处理后的特征矩阵形状: {X.shape}")
+        print(f"是否包含NaN: {X.isnull().any().any()}")
+        print(f"是否包含inf: {np.isinf(X.values).any()}")
 
         # 编码标签
         y_encoded = self.label_encoder.fit_transform(y)
@@ -85,25 +125,32 @@ class BearingDiagnosisModel:
 
         # 特征选择
         if feature_selection_method == 'selectk':
-            selector = SelectKBest(score_func=f_classif, k=min(n_features, X.shape[1]))
-            self.X_train_selected = selector.fit_transform(self.X_train_scaled, self.y_train)
+            selector = SelectKBest(score_func=f_classif,
+                                   k=min(n_features, X.shape[1]))
+            self.X_train_selected = selector.fit_transform(
+                self.X_train_scaled, self.y_train)
             self.X_test_selected = selector.transform(self.X_test_scaled)
-            self.selected_features = [feature_cols[i] for i in selector.get_support(indices=True)]
+            self.selected_features = [feature_cols[i]
+                                      for i in selector.get_support(indices=True)]
 
         elif feature_selection_method == 'rfe':
             # 使用随机森林进行递归特征消除
             rf = RandomForestClassifier(n_estimators=100, random_state=42)
-            selector = RFE(estimator=rf, n_features_to_select=min(n_features, X.shape[1]))
-            self.X_train_selected = selector.fit_transform(self.X_train_scaled, self.y_train)
+            selector = RFE(estimator=rf, n_features_to_select=min(
+                n_features, X.shape[1]))
+            self.X_train_selected = selector.fit_transform(
+                self.X_train_scaled, self.y_train)
             self.X_test_selected = selector.transform(self.X_test_scaled)
-            self.selected_features = [feature_cols[i] for i in selector.get_support(indices=True)]
+            self.selected_features = [feature_cols[i]
+                                      for i in selector.get_support(indices=True)]
 
         elif feature_selection_method == 'pca':
             pca = PCA(n_components=min(n_features, X.shape[1]))
             self.X_train_selected = pca.fit_transform(self.X_train_scaled)
             self.X_test_selected = pca.transform(self.X_test_scaled)
             self.pca = pca
-            self.selected_features = [f'PC_{i + 1}' for i in range(pca.n_components_)]
+            self.selected_features = [
+                f'PC_{i + 1}' for i in range(pca.n_components_)]
 
         else:
             # 不进行特征选择
@@ -176,25 +223,29 @@ class BearingDiagnosisModel:
 
                 # 预测
                 y_pred = model.predict(self.X_test_selected)
-                y_pred_proba = model.predict_proba(self.X_test_selected) if hasattr(model, 'predict_proba') else None
+                y_pred_proba = model.predict_proba(self.X_test_selected) if hasattr(
+                    model, 'predict_proba') else None
 
                 # 计算评估指标
                 accuracy = accuracy_score(self.y_test, y_pred)
-                precision = precision_score(self.y_test, y_pred, average='weighted')
+                precision = precision_score(
+                    self.y_test, y_pred, average='weighted')
                 recall = recall_score(self.y_test, y_pred, average='weighted')
                 f1 = f1_score(self.y_test, y_pred, average='weighted')
 
                 # 计算AUC（多分类）
                 if y_pred_proba is not None:
                     try:
-                        auc = roc_auc_score(self.y_test, y_pred_proba, multi_class='ovr', average='weighted')
+                        auc = roc_auc_score(
+                            self.y_test, y_pred_proba, multi_class='ovr', average='weighted')
                     except:
                         auc = 0.0
                 else:
                     auc = 0.0
 
                 # 交叉验证
-                cv_scores = cross_val_score(model, self.X_train_selected, self.y_train, cv=5)
+                cv_scores = cross_val_score(
+                    model, self.X_train_selected, self.y_train, cv=5)
 
                 # 保存结果
                 self.model_scores[name] = {
@@ -221,7 +272,8 @@ class BearingDiagnosisModel:
 
         # 创建性能比较表
         results_df = pd.DataFrame(self.model_scores).T
-        results_df = results_df[['accuracy', 'precision', 'recall', 'f1_score', 'auc', 'cv_mean', 'cv_std']]
+        results_df = results_df[['accuracy', 'precision',
+                                 'recall', 'f1_score', 'auc', 'cv_mean', 'cv_std']]
 
         print(results_df.round(4))
 
@@ -241,8 +293,10 @@ class BearingDiagnosisModel:
 
         # 准确率比较
         model_names = list(self.model_scores.keys())
-        accuracies = [self.model_scores[name]['accuracy'] for name in model_names]
-        f1_scores = [self.model_scores[name]['f1_score'] for name in model_names]
+        accuracies = [self.model_scores[name]['accuracy']
+                      for name in model_names]
+        f1_scores = [self.model_scores[name]['f1_score']
+                     for name in model_names]
         cv_means = [self.model_scores[name]['cv_mean'] for name in model_names]
         cv_stds = [self.model_scores[name]['cv_std'] for name in model_names]
 
@@ -257,17 +311,21 @@ class BearingDiagnosisModel:
         axes[0, 1].tick_params(axis='x', rotation=45)
 
         # 交叉验证结果
-        axes[1, 0].errorbar(model_names, cv_means, yerr=cv_stds, fmt='o-', capsize=5)
+        axes[1, 0].errorbar(model_names, cv_means,
+                            yerr=cv_stds, fmt='o-', capsize=5)
         axes[1, 0].set_title('交叉验证结果')
         axes[1, 0].set_ylabel('CV分数')
         axes[1, 0].tick_params(axis='x', rotation=45)
 
         # 综合性能雷达图
         metrics = ['accuracy', 'precision', 'recall', 'f1_score', 'auc']
-        best_model_name = max(self.model_scores.keys(), key=lambda x: self.model_scores[x]['f1_score'])
-        best_scores = [self.model_scores[best_model_name][metric] for metric in metrics]
+        best_model_name = max(self.model_scores.keys(),
+                              key=lambda x: self.model_scores[x]['f1_score'])
+        best_scores = [self.model_scores[best_model_name][metric]
+                       for metric in metrics]
 
-        angles = np.linspace(0, 2 * np.pi, len(metrics), endpoint=False).tolist()
+        angles = np.linspace(0, 2 * np.pi, len(metrics),
+                             endpoint=False).tolist()
         best_scores += best_scores[:1]
         angles += angles[:1]
 
@@ -319,7 +377,8 @@ class BearingDiagnosisModel:
 
     def detailed_classification_report(self):
         """详细分类报告"""
-        best_model_name = max(self.model_scores.keys(), key=lambda x: self.model_scores[x]['f1_score'])
+        best_model_name = max(self.model_scores.keys(),
+                              key=lambda x: self.model_scores[x]['f1_score'])
         best_predictions = self.model_scores[best_model_name]['predictions']
 
         print(f"\n=== {best_model_name} 详细分类报告 ===")
@@ -409,7 +468,8 @@ class DeepLearningModel:
         self.num_classes = num_classes
         self.dropout = dropout
         self.model = self.build_model()
-        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+        self.device = torch.device(
+            'cuda' if torch.cuda.is_available() else 'cpu')
         self.model.to(self.device)
 
     def build_model(self):
@@ -423,7 +483,8 @@ class DeepLearningModel:
 
         # 隐藏层
         for i in range(len(self.hidden_sizes) - 1):
-            layers.append(nn.Linear(self.hidden_sizes[i], self.hidden_sizes[i + 1]))
+            layers.append(
+                nn.Linear(self.hidden_sizes[i], self.hidden_sizes[i + 1]))
             layers.append(nn.ReLU())
             layers.append(nn.Dropout(self.dropout))
 
@@ -440,7 +501,8 @@ class DeepLearningModel:
 
         # 创建数据加载器
         train_dataset = TensorDataset(X_train_tensor, y_train_tensor)
-        train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
+        train_loader = DataLoader(
+            train_dataset, batch_size=batch_size, shuffle=True)
 
         # 损失函数和优化器
         criterion = nn.CrossEntropyLoss()
@@ -475,7 +537,8 @@ class DeepLearningModel:
             train_accuracies.append(accuracy)
 
             if epoch % 10 == 0:
-                print(f'Epoch {epoch}/{epochs}, Loss: {avg_loss:.4f}, Accuracy: {accuracy:.4f}')
+                print(
+                    f'Epoch {epoch}/{epochs}, Loss: {avg_loss:.4f}, Accuracy: {accuracy:.4f}')
 
         return train_losses, train_accuracies
 
@@ -502,7 +565,8 @@ def main():
         return
 
     # 数据预处理
-    diagnosis_model.preprocess_data(feature_selection_method='rfe', n_features=50)
+    diagnosis_model.preprocess_data(
+        feature_selection_method='rfe', n_features=50)
 
     # 构建和训练传统机器学习模型
     diagnosis_model.build_models()
@@ -538,9 +602,11 @@ def main():
     )
 
     # 评估深度学习模型
-    dl_predictions, dl_probabilities = dl_model.predict(diagnosis_model.X_test_selected)
+    dl_predictions, dl_probabilities = dl_model.predict(
+        diagnosis_model.X_test_selected)
     dl_accuracy = accuracy_score(diagnosis_model.y_test, dl_predictions)
-    dl_f1 = f1_score(diagnosis_model.y_test, dl_predictions, average='weighted')
+    dl_f1 = f1_score(diagnosis_model.y_test,
+                     dl_predictions, average='weighted')
 
     print(f"\n深度学习模型性能:")
     print(f"准确率: {dl_accuracy:.4f}")

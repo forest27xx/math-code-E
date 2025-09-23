@@ -1,0 +1,17 @@
+特征转图像数据集信息
+========================================
+
+原始数据: 79 个样本
+特征数量: 143
+
+生成的图像统计:
+- time_frequency: 10 PNG, 10 NPY
+- snowflake: 20 PNG, 20 NPY
+- feature_matrix: 79 PNG, 79 NPY
+- circular_features: 79 PNG, 79 NPY
+
+标签分布:
+- B: 25
+- IR: 25
+- OR: 25
+- N: 4

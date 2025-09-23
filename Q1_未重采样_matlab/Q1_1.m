@@ -1,7 +1,7 @@
 clc; clear; close all;
 
 % 根目录路径
-basePath = '..\源域数据集\48kHz_DE_data';
+basePath = '..\Q1_未重采样_matlab\48kHz_DE_data';
 formattedData = myFormat(basePath);
 % 保存整理z后的数据
 save('48kHz_DE_data.mat', 'formattedData', '-v7.3');
