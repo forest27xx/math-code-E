@@ -1,0 +1,206 @@
+% 数据格式化整理脚本（增强版）
+clc; clear; close all;
+
+% 设置根目录路径
+basePath = '..\源域数据集\12kHz_DE_data';
+
+% 获取所有二级子文件夹（工作状态）
+workStatusDirs = dir(basePath);
+workStatusDirs = workStatusDirs([workStatusDirs.isdir]);  % 只保留文件夹
+workStatusDirs = workStatusDirs(~ismember({workStatusDirs.name}, {'.', '..'})); % 移除.和..
+
+% 初始化主表格
+formattedData = table();
+fileCount = 1;  % 文件计数器
+
+% 先收集所有可能的变量名（确保表格一致性）
+allVarNames = containers.Map();
+
+% 第一遍遍历：收集所有可能的清理后变量名
+fprintf('扫描变量名...\n');
+for i = 1:length(workStatusDirs)
+    workStatusName = workStatusDirs(i).name;
+    workStatusPath = fullfile(basePath, workStatusName);
+    
+    faultSizeDirs = dir(workStatusPath);
+    faultSizeDirs = faultSizeDirs([faultSizeDirs.isdir]);
+    faultSizeDirs = faultSizeDirs(~ismember({faultSizeDirs.nameember({faultSizeDirs.name}, {'.', '..'})));
+    
+    for j = 1:length(faultSizeDirs)
+        faultSizeName = faultSizeDirs(j).name;
+        faultSizePath = fullfile(workStatusPath, faultSizeName);
+        
+        matFiles = dir(fullfile(faultSizePath, '*.mat'));
+        
+        for k = 1:length(matFiles)
+            fileName = matFiles(k).name;
+            filePath = fullfile(faultSizePath, fileName);
+            
+            try
+                % 仅加载变量信息（不加载实际数据）
+                varInfo = whos('-file', filePath);
+                varNames = {varInfo.name};
+                
+                % 清理变量名并添加到映射
+                for v = 1:length(varNames)
+                    varName = varNames{v};
+                    cleanVarName = regexprep(varName, '^X\d+_?', '');
+                    
+                    if ~isempty(cleanVarName) && ~allVarNames.isKey(cleanVarName)
+                        allVarNames(cleanVarName) = true;
+                    end
+                end                
+            catch ME
+                warning('文件扫描失败: %s \n错误信息: %s', filePath, ME.message);
+            end
+        end
+    end
+end
+
+% 获取所有清理后的变量名% 获取所有清理后的变量名
+cleanVarNames = keys(allVarNames);
+fprintf('发现 %d 个唯一变量名\n', length(cleanVarNames));
+
+% 第二遍遍历：加载实际数据
+fprintf('开始加载数据...\n');
+for i = 1:length(workStatusDirs)
+    workStatusName = workStatusDirs(i).name;
+    workStatusPath = fullfile(basePath, workStatusName);
+    
+    faultSizeDirs = dir(workStatusPath);
+    faultSizeDirs = faultSizeDirs([faultSizeDirs.isdir]);
+    faultSizeDirs = faultSizeDirs(~ismember({faultSizeDirs.name}, {'.', '..'}));
+    
+    for j = 1:length(faultSizeDirs)
+        faultSizeName = faultSizeDirs(j).name;
+        faultSizePath = fullfile(workStatusPath, faultSizeName);
+        
+        matFiles = dir(fullfile(faultSizePath, '*.mat'));
+        
+        for k = 1:length(matFiles)
+            fileName = matFiles(k).name;
+            filePath = fullfile(faultSizePath, fileName);
+            
+            % 解析文件名中的载荷马力和RPM
+            [loadHorsepower, rpm] = parseFileName(fileName);
+            
+            % 创建当前文件的数据行
+            currentRow = table();
+            currentRow.WorkStatus = {workStatusName};
+            currentRow.FaultSize = {faultSizeName};
+            currentRow.LoadHorsepower = loadHorsepower;
+            currentRow.RPM = rpm;
+            currentRow.FileName = {fileName};
+            
+            % 初始化所有变量列为空数组（确保维度一致性）
+            for v = 1:length(cleanVarNames)
+                currentRow.(cleanVarNames{v}) = {[]};
+            end
+            
+            try
+                % 加载mat文件中的所有变量
+                matData = load(filePath);
+                varNames = fieldnames(matData);
+                
+                % 填充存在的变量
+                for v = 1:length(varNames)
+                    varName = varNames{v};
+                    cleanVar = varNames{v};
+                    cleanVarName = regexprep(varName, '^X\d+_?', '');
+                    
+                    % 仅处理 '');
+                    
+                    % 仅处理已知的清理后变量名
+                    if ~isempty(cleanVarName) && ismember(cleanVarName, cleanVarNames)
+                        currentRow.(cleanVarName) = {matData.(varName)};
+                    end
+                end
+                
+                % 合并到主表格
+                if isempty(formattedData)
+                    formattedData = currentRow;
+                else
+                    formattedData = [formattedData; currentRow];
+                end
+                
+                fprintf('已加载: %s | %s | %s | 马力: %d | RPM: %d\n', ...
+                        workStatusName, faultSizeName, fileName, loadHorsepower, rpm);
+                fileCount = fileCount + 1;
+                
+            catch ME
+                warning('文件加载失败: %s \n错误信息: %s', filePath, ME.message);
+            end
+        end
+    end
+end
+
+% 保存整理后的数据
+save('formatted_dataset.mat', 'formattedData', '-v7.3');
+
+% 显示整理结果
+disp('数据整理完成！');
+disp('==============================================');
+disp('表格结构预览:');
+disp(formattedData(1:min(5,height(formattedData)),:));
+disp('==============================================');
+fprintf('总样本数: %d\n', height(formattedData));
+
+% 显示所有列名（除了前五个元数据列）
+dataColumns = setdiff(formattedData.Properties.VariableNames, ...
+    {'WorkStatus','FaultSize','LoadHorsepower','RPM','FileName'}, ...
+    'stable');
+fprintf('包含的工作表变量: %s\n', strjoin(dataColumns, ', '));
+
+% 增强的文件名解析函数
+function [loadHorsepower, rpm] = parseFileName(fileName)
+    % 解析文件名中的载荷马力和RPM
+    % 支持格式: 
+    %   "B007_0.mat" -> 马力=0, RPM=0
+    %   "B028_0_(1797rpm).mat" -> 马力=0, RPM=1797
+    %   "B028_2_(1750rpm).mat" -> 马力=2, RPM=1750
+    %   "B028_2_1750rpm.mat" -> 马力=2, RPM=1750
+    
+    [~, nameWithoutExt, ~] = fileparts(fileName);
+    
+    % 初始化默认值
+    loadHorsepower = 0;
+    rpm = 0;
+    
+    % 尝试匹配包含RPM的格式（更强大的正则表达式）
+    rpmPattern = '(\d+)[rR][pP][mM]';
+    rpmTokens = regexp(nameWithoutExt, rpmPattern, 'tokens');
+    
+    if ~isempty(rpmTokens)
+        rpm = str2double(rpmTokens{1}{1});
+    end
+    
+    % 增强的马力提取逻辑
+    % 匹配所有数字序列（考虑可能的负号，但马力应为正）
+    hpTokens = regexp(nameWithoutExt, '(\d+)', 'tokens');
+    
+    if ~isempty(hpTokens)
+        % 可能有多个数字序列，我们取最后一个作为马力
+        % 但排除RPM值（如果存在）
+        hpCandidates = cellfun(@(x) str2double(x{1}), hpTokens);
+        
+        % 如果找到RPM值，从候选值中移除
+        if rpm > 0
+
+        if rpm > 0
+            rpmIndex = find(hpCandidates == rpm, 1);
+            if ~isempty(rpmIndex)
+                hpCandidates(rpmIndex) = [];
+            end
+        end
+        
+        % 取最大的剩余数字作为马力（通常是最后一个）
+        if ~isempty(hpCandidates)
+            loadHorsepower = max(hpCandidates);
+        end
+    end
+    
+    % 特殊处理：没有数字的情况
+    if isnan(loadHorsepower) || isempty(loadHorsepower)
+        loadHorsepower = 0;
+    end
+end
