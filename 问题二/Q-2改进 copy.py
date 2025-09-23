@@ -36,7 +36,7 @@ class EnhancedBearingDiagnosisModel:
         """初始化增强诊断模型"""
         if features_path is None:
             # 默认路径，使用完整路径
-            self.features_path = r'E:\Forest\Desktop\数学建模E题\Q1_VMD分析方法\results_vmd_kpca\bearing_features.csv'
+            self.features_path = r'E:\Forest\Desktop\数学建模E题\问题一\Q1_未重采样_python\bearing_features.csv'
         else:
             self.features_path = features_path
         self.features_df = None
