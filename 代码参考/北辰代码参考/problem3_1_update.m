@@ -9,6 +9,12 @@ rng(42);
 
 load('问题3结果/problem3_all_data.mat')
 
+%% 设置结果目录
+resultDir = '问题3结果';
+if ~exist(resultDir, 'dir')
+    mkdir(resultDir);
+end
+
 %% 特征规范化和特征选择 % 版权所有:B站北辰single，请勿抄袭盗用
 fprintf('开始特征规范化和选择...\n');
 
